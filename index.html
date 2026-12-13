@@ -246,7 +246,7 @@ function acrPage(){
       <div class="seg"><button id="au1" class="on" onclick="acrUnit('mgdl')">mg/dL</button>
       <button id="au2" onclick="acrUnit('mgl')">mg/L</button></div></div>
     <div id="acrAlbWrap"></div>
-    ${field('acr-crea','الكرياتينين في البول','µmol/L','مثال: 8800','من جهاز الكوباس')}
+    ${field('acr-crea','الكرياتينين في البول','mmol/L','مثال: 8.8','من جهاز الكوباس')}
     <div class="btns"><button class="btn red" onclick="clearInputs(['acr-alb','acr-crea'],acrCalc)">مسح</button></div>
   </div>
   <div id="acrRes"></div>
@@ -255,8 +255,9 @@ function acrPage(){
     <div class="rcard" style="border-color:#c98400;background:var(--warn-bg)"><div class="l"><div class="n">A2 — ارتفاع متوسط</div></div><div class="v" style="font-size:1.1rem">30–300</div></div>
     <div class="rcard hi"><div class="l"><div class="n">A3 — ارتفاع شديد</div></div><div class="v" style="font-size:1.1rem">&gt; 300</div></div>
   </div>
-  <div class="formula">ACR (mg/g) = Alb (mg/dL) ÷ [Crea (µmol/L) ÷ 88.4] × 1000
-mg/L ÷ 10 = mg/dL</div>`;
+  <div class="formula">ACR (mg/mmol) = Alb (mg/L) ÷ Crea (mmol/L)
+ACR (mg/g) = ACR (mg/mmol) × 8.84
+mg/dL × 10 = mg/L · Crea (mg/dL) = mmol/L × 11.31</div>`;
   acrUnitSet='mgdl'; acrUnit('mgdl');
   ['acr-crea'].forEach(i=>$(i).addEventListener('input',acrCalc));
 }
@@ -271,15 +272,17 @@ function acrUnit(u){
 function acrCalc(){
   const a=num('acr-alb'), c=num('acr-crea');
   if(!(a>=0)||!(c>0)){$('acrRes').innerHTML=idleBox();return;}
-  const alb=acrUnitSet==='mgl'?a/10:a;
-  const cm=c/88.4;
-  const acr=alb/cm*1000;
+  const albL=acrUnitSet==='mgl'?a:a*10;      // الألبومين بوحدة mg/L
+  const acrMmol=albL/c;                       // mg/mmol (الكرياتينين بوحدة mmol/L من الكوباس)
+  const acr=acrMmol*8.84;                     // mg/g
+  const cm=c*1000/88.4/10;                    // الكرياتينين بوحدة mg/dL
   let cls,t,cat;
   if(acr<30){cls='ok';cat='A1 — طبيعي';t='✔ طبيعي';}
   else if(acr<=300){cls='warn';cat='A2 — ارتفاع متوسط';t='▲ مرتفع متوسط';}
   else{cls='hi';cat='A3 — ارتفاع شديد';t='▲ مرتفع شديد';}
   $('acrRes').innerHTML=resultBox(cls,'ACR',fmt(acr,1),'mg/g',cat,
-    `بوحدة mg/mmol: <b>${fmt(acr/8.84,1)}</b><br>الكرياتينين = ${fmt(cm,3)} mg/dL`);
+    `بوحدة mg/mmol: <b>${fmt(acrMmol,1)}</b><br>الكرياتينين = ${fmt(cm,1)} mg/dL`
+    + (c>100?'<br><b style="color:#b00">⚠️ قيمة الكرياتينين كبيرة جداً — تأكد أنها بوحدة mmol/L وليست µmol/L</b>':''));
 }
 
 // ═════════════ eGFR ═════════════
